@@ -1,0 +1,42 @@
+# Telecom core segmentation lab -- probe-matrix diff drill, ~20 minutes.
+# Offline: the exercise runs on exported artifacts, so no core elements are
+# needed. The packet-generating half of the method (the zone-pair probes that
+# produce the matrix) is documented as a VM recipe for an isolated EVE-NG /
+# GNS3 lab; do not point it at a production core.
+#
+# SETUP:
+#   1. python v5-poc\telecom-core-segmentation-poc.py --selftest
+#   2. Replace fixtures with your assessment artifacts:
+#        - LAST_MONTH / THIS_MONTH: your probe matrix exports (JSON lists of
+#          [src_zone, dst_zone, dst_ip, port, answered] rows)
+#        - REGISTER: your exception register dump (id, src, dst, owner, expires)
+#
+# VM RECIPE (the probe-generating half, isolated lab only):
+#   EVE-NG or GNS3 topology, 3 "zones" on separate bridges:
+#     - zone-OM:      10.44.0.0/16  (one Ubuntu node, quagga/frr default route)
+#     - zone-sig:     10.20.0.0/16  (node with freeDiameter peer listening :3868)
+#     - zone-sub:     10.30.0.0/16  (node with freeDiameter + a mock NRF :8080)
+#   A linux router between zones with NOT all transit blocked on purpose:
+#     leave one route in place to simulate the decayed claim, e.g.
+#       ip route add 10.30.0.0/16 via 10.44.0.1      # the "temporary" path
+#   Probe discipline (from the README):
+#     ssh zone-om "ip route get 10.30.2.10"         # what it THINKS it can reach
+#     nc -zv -w3 10.30.2.10 3868                    # reachability
+#     # acceptance proof: freeDiameter CER/CEA, never a state change
+#   Record each directed pair as a JSON row and feed both months to the POC.
+#
+# freeDiameter minimal peer (docker alternative):
+#   docker run -d --name lab-hss -p 3868:3868 \
+#     -e FD_PEER_ID="lab-udm" pyfree/freediameter:latest
+#
+# WHAT THIS LAB TEACHES: the diff between two matrices is the finding; a
+# single routed hop left behind by an upgrade reproduces the exact decay
+# event the README's reachability half-life model predicts.
+services:
+  freediameter-peer:
+    image: pyfree/freediameter:latest
+    container_name: lab-hss
+    ports:
+      - "3868:3868"
+    environment:
+      FD_PEER_ID: "lab-udm"

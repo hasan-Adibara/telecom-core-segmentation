@@ -129,3 +129,14 @@ On the fixtures it prints the diff (4 prior pairs, 6 current: one CRITICAL pair 
 ---
 
 **Hasan Adibara** -- Pentest Team Lead (MTN Irancell), Red Team Operations, Web & Network Penetration Testing. PTES / OWASP / MITRE ATT&CK.
+
+## The senior layer
+
+### Where it breaks at scale
+Zone-model review against the reference architecture is the known work; the senior surface is *control-plane dependencies that punch holes* — the OAM network that reaches everywhere, the signaling links that predate the zone model, the interworking functions added per roaming partner. At scale the zone model is aspirational: the senior review empirically validates each inter-zone flow and treats every undocumented flow as both a finding and a map of how the estate actually works.
+
+### The advanced variant
+Three disciplines past the zone model: *roaming and interconnect paths* tested as segmentation boundaries (what does a foreign network's traffic actually touch — trace one S8/PBX interconnect flow end to end and diff it against the design), *management-plane blast radius* (the element managers, the OSS, the vendor remote-access tunnels — one compromised OSS is one compromised core, so its segmentation is the review's center of gravity), and *failure-path connectivity* (what reconnects during an emergency, and whether that reconnect honors the zone model). The advanced artifact is a segmentation truth map the client can defend to their regulator.
+
+### The hand-off
+The interconnect threat context is `ss7-diameter-security-notes` and `roaming-security-notes`; the control framing is `telco-security-notes` and `gsma-fs-baseline-notes`; the validation method is `network-segmentation-review`.

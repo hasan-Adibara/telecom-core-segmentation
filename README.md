@@ -49,7 +49,7 @@ verdict:       documented-unreachable = false     # ticket SEG-214
 
 Reachability from the interconnect plane to subscriber-state systems is the finding I weight highest, because it collapses the signaling-firewall story into a moot point -- filtering the front door means nothing if the same databases answer on an internal path.
 
-## The operator's decision path: probing a live core without breaking it
+## The decision points: probing a live core without breaking it
 
 The decision tree starts at probe design, and every fork trades evidence depth against production risk. **Fork one: TCP connect proves the port answers -- is that enough?** The tempting move is to stop at connect success and file the finding. Wrong turn: an open port is not an accepted session; the element behind it may still refuse the peer, and a matrix built on connects alone over-reports findings, which hands the zone owner an easy dismissal ("it would never have completed"). The right move is one layer deeper -- the benign protocol handshake, CER/CEA for Diameter, an association setup for SCTP -- recorded as the acceptance proof, with the full exchange captured. **Fork two: the probe from the interconnect zone toward the UDM looks like it will complete.** The tempting move is to let it. Wrong turn when the path is production interconnect: a completed Diameter association from an unexpected zone is a stateful event on a revenue-critical element, and on some platforms a rogue peer association triggers alarms, watchdogs, or session impact. The right move is to stage the evidence: routing and connect probes from the interconnect vantage, then the handshake from a controlled test host on that segment with the element team watching -- same verdict, fraction of the risk. **Fork three: the matrix shows thirty reachable pairs that should not exist.** The tempting move is to file thirty findings. Wrong turn for arithmetic reasons: a report with thirty segmentation findings gets triaged as noise, and the three that collapse the security model drown among them. The right move is severity by consequence -- crown-jewel pairs lead the report, the rest become a matrix appendix with tickets.
 
@@ -71,15 +71,15 @@ Failures in this work have signatures, and each wrong recovery manufactures fals
 
 The takeaway I will put my name on: in a mobile core, segmentation is only real where it is unreachable from the interconnect, provable from inside, and re-proven monthly.
 
-## The Dialectic
+## The counterargument
 
 Objection one: "5G SBA with OAuth tokens replaces zones -- authorization is the new segmentation." Token-based policy is real, but it moves enforcement onto every consuming NF -- systems that ship with vendor defaults, lag on token-validation patches, and skip audience checks in early implementations. Authorization enforced in three hundred independently-patched elements is weaker than one enforced at a firewall with deny logs; treat tokens as a second layer. Objection two: "Probing a live core is reckless." The lab objection fails empirically: a lab never contains the exception register, the vendor tunnels, or the three-year-old route nobody remembers. Production probing is safe when it follows the discipline above. Objection three, from the transport team: "Shared transport between slices is theoretical; we label the traffic." An S-NSSAI label is metadata, and metadata rides on infrastructure; until slice isolation is enforced at a forwarding element, the label is the segmentation claim -- and claims rot.
 
-## The End-to-End Trace
+## One complete pass
 
 One assessment, hour by hour. Hour one: nine claimed zones; the exception register lists fourteen exceptions, none expiring. Hour two: routing-table reads from the OSS jump host show a default route through the signaling fabric -- first claim dead. Hour three: the pair matrix opens at ninety directed pairs; TCP connects run at respectful pacing. Hour five: the smoking pair -- subscriber state answers a Diameter connect from the monitoring segment, and the CER/CEA exchange completes from the controlled test host with the element team on the channel. Hour six: the DRA reachable from monitoring, the UDM reachable from an IWF the design doc limits to one AMF. Hour seven: NRF check -- the registration API accepts a request from the interconnect test host; the zone model is decorative by its own inventory service. Hour eight: the report restructures around three pairs reaching subscriber state, the rest demoted to an appendix. The firewall team asked how long the probes had run; the honest answer -- one engineer, one day -- landed harder than any CVSS score in the report.
 
-## The Actor-Tier Analysis
+## Threat-actor read
 
 Who crosses these zones, and what each tier actually wants.
 
@@ -92,11 +92,11 @@ Who crosses these zones, and what each tier actually wants.
 
 The tier operators brief their boards about (scanner) is the one the zones mostly stop; the tier that ends up in the news needs one decayed pair. The insider tier is the argument for matrix diffs: a monthly-reviewed matrix makes any new undocumented crossing a same-month conversation, catching accident and attack alike.
 
-## The Detection Rule
+## A detection that would work
 
 The durable rule here is not on an element at all -- it is the matrix diff itself. Condition: any directed zone pair present in this month's probe matrix and absent last month's, where the destination zone is subscriber state or a trust-issuing function (UDM/AUSF, NRF, internal PKI). Threshold: a single new pair alerts at high; any new pair from the interconnect zone toward subscriber state alerts critical. Supporting telemetry: crown-jewel firewall deny logs, vendor-tunnel session tables diffed monthly against the contracted destination list, NRF registration events with caller identity. Known false positives: maintenance paths and upgrade windows -- hence expiry dates on every register entry, so a scheduled crossing is distinguishable from decay. The rule is blind to mechanism: it does not care whether the new reachability came from a firewall change, a route, a template, or a tunnel -- and decay does not care either.
 
-## Hunt-Next
+## What to hunt next
 
 Where this goes next, in yield order. First: SEPP bypass hunting in live 5G roaming -- traffic that should ride N32 routed around it on legacy paths, silently reverting roaming security to LTE-era trust. Second: NRF integrity -- registration from unexpected zones, duplicate NF instances, and token-audience mismatches. Third: LI plane reachability, which almost nobody tests -- and the plane is by design a tunnel out of the most sensitive data. Fourth: slice isolation at the transport layer -- does S-NSSAI separation exist in forwarding elements, or only in labels and token scopes? Fifth: exception-register quality as a scored artifact -- it predicts the next five findings better than any scan. The cores keep accreting trust at the same pace as always; the matrices are just the only instrument that shows it.
 
